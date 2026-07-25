@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Florin Manea</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================================
+   TOKENS - back to a deep, dark black-hole universe
+   ============================================================ */
+:root{
+  --bg:#05060d; --bg-soft:#0a0c17; --bg-card:rgba(255,255,255,.03);
+  --ink:#f0f1f7; --dim:#9ea3ba; --faint:#5c6080;
+  --blue:#8ab4ff; --red:#ef6a63;
+  --violet:#b39dff; --amber:#f0b459; --teal:#5fd6c4; --rose:#ff93b3;
+  --ease:cubic-bezier(.19,1,.22,1);
+}
+*{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Instrument Sans",system-ui,sans-serif; line-height:1.75;
+  overflow-x:hidden; -webkit-font-smoothing:antialiased;
+}
+.mk{ display:inline-block; vertical-align:-3px; color:currentColor; }
+
+/* Layers ---------------------------------------------------- */
+#field{ position:fixed; inset:0; z-index:0; }
+#glow{ position:fixed; inset:0; z-index:1; pointer-events:none; opacity:0;
+  background:radial-gradient(120% 90% at 58% 110%, rgba(239,106,99,.24), transparent 62%);
+  transition:opacity .6s var(--ease); }
+
+/* fixed site mark - the ONE place the logo lives permanently -- */
+.sitemark{ position:fixed; top:26px; left:28px; z-index:5; display:flex;
+  align-items:center; gap:10px; color:var(--faint);
+  font-family:"IBM Plex Mono",monospace; font-size:12px; letter-spacing:.1em; }
+.sitemark .orbit{ width:26px; height:26px; }
+
+.hud{ position:fixed; top:26px; right:28px; z-index:5; text-align:right;
+  font-family:"IBM Plex Mono",monospace; font-size:12px; letter-spacing:.06em;
+  color:var(--faint); pointer-events:none; line-height:1.9; }
+.hud b{ color:var(--blue); font-weight:500; }
+.hud .warn{ color:var(--red); }
+
+/* Thread - a single worldline running down the left margin through
+   every section without a break at the seams: a gentle wave marking
+   a node at each waypoint, dashed out to that section's title, and
+   finally spiralling into a black hole at the very end. */
+.thread{ position:absolute; top:0; bottom:0; left:0; width:100%;
+  z-index:-1; pointer-events:none; overflow:visible; }
+.thread path, .thread circle, .thread ellipse{
+  stroke-dasharray:1; stroke-dashoffset:1; transition:stroke-dashoffset 2.2s var(--ease);
+}
+.thread .fade{ stroke-dasharray:none; opacity:0; transition:opacity 1.1s var(--ease) .7s; }
+.thread .dashed{ stroke-dasharray:3 5!important; opacity:0; transition:opacity .8s var(--ease) .5s; }
+.thread .mask{ transition:none; }
+.waypoint.in .thread path, .waypoint.in .thread circle, .waypoint.in .thread ellipse{ stroke-dashoffset:0; }
+.waypoint.in .thread .fade, .waypoint.in .thread .dashed{ opacity:1; }
+.thread .propagator{ transform-box:fill-box; transform-origin:center;
+  animation:propOsc 2.6s ease-in-out infinite; }
+@keyframes propOsc{ 0%,100%{ transform:translateY(-2.5px); } 50%{ transform:translateY(2.5px); } }
+@media(max-width:900px){ .thread{ display:none; } }
+@media(prefers-reduced-motion:reduce){
+  .thread path, .thread circle, .thread ellipse{ stroke-dashoffset:0!important; }
+  .thread .fade, .thread .dashed{ opacity:1!important; }
+  .thread .propagator{ animation:none!important; }
+}
+
+/* Section nav - a bar that takes you through the journey ------- */
+.secnav{ position:fixed; top:20px; left:50%; transform:translateX(-50%); z-index:6;
+  display:flex; gap:clamp(12px,1.8vw,22px); font-family:"IBM Plex Mono",monospace;
+  font-size:11px; letter-spacing:.07em; text-transform:uppercase; white-space:nowrap;
+  background:rgba(5,6,13,.7); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(240,241,247,.08); border-radius:999px; padding:11px 22px; }
+.secnav a{ color:var(--faint); text-decoration:none; padding-bottom:4px;
+  border-bottom:1px solid transparent; transition:color .3s var(--ease), border-color .3s var(--ease); }
+.secnav a:hover{ color:var(--dim); }
+.secnav a.active{ color:var(--blue); border-color:rgba(138,180,255,.55); }
+@media(max-width:1080px){ .secnav{ display:none; } }
+
+/* Animated orbit mark - only used at the sitemark, the Builds
+   section (it IS the solar-system builds) and the signoff ----- */
+.orbit{ position:relative; }
+.orbit .core{ position:absolute; inset:38%; border-radius:50%; background:var(--red); }
+.orbit i{ position:absolute; inset:0; border-radius:50%; border:.5px solid rgba(240,241,247,.22); }
+.orbit i::after{ content:""; position:absolute; top:-2.5px; left:50%; width:5px; height:5px;
+  margin-left:-2.5px; border-radius:50%; background:var(--blue); }
+.orbit i:nth-child(2){ inset:22%; animation:o 5s linear infinite reverse; }
+.orbit i:nth-child(2)::after{ background:var(--ink); }
+.orbit i:nth-child(3){ animation:o 8s linear infinite; }
+@keyframes o{ to{ transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce){ .orbit i{ animation:none!important; } }
+
+/* Content ------------------------------------------------------*/
+.stage{ position:relative; z-index:2; }
+.waypoint{
+  position:relative;
+  min-height:92vh; display:flex; flex-direction:column; justify-content:center;
+  padding:8vh clamp(24px,6vw,120px); max-width:1320px; margin:0 auto;
+  opacity:0; transform:scale(1.035); filter:blur(4px);
+  transition:opacity 1.1s var(--ease), transform 1.1s var(--ease), filter 1.1s var(--ease);
+}
+.waypoint.in{ opacity:1; transform:none; filter:none; }
+
+.eyebrow{ display:flex; align-items:center; gap:10px; font-family:"IBM Plex Mono",monospace;
+  font-size:12.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--faint); margin:0 0 20px; }
+.eyebrow .dot{ width:6px; height:6px; border-radius:50%; background:var(--accent,var(--red)); flex:none; }
+.eyebrow .mk{ color:var(--accent,var(--red)); }
+.eyebrow b{ color:var(--accent,var(--red)); font-weight:500; }
+
+.title{ font-family:"Space Grotesk",sans-serif; font-weight:600; font-size:clamp(32px,5.6vw,60px);
+  line-height:1.05; letter-spacing:-.02em; margin:0 0 22px; }
+.lede{ color:var(--dim); font-size:clamp(16px,2vw,18px); max-width:56ch; }
+.lede strong{ color:var(--ink); font-weight:500; }
+.ph{ color:var(--faint); font-style:italic; }
+
+/* Hero -----------------------------------------------------------*/
+.hero{ min-height:100vh; position:relative; align-items:center; text-align:center; }
+.hero .title{ font-size:clamp(44px,8.5vw,96px); font-weight:700; }
+.hero .sub{ font-family:"IBM Plex Mono",monospace; color:var(--blue); font-size:15px;
+  letter-spacing:.04em; margin:14px 0 0; }
+.hero .eyebrow{ justify-content:center; }
+.hero .title, .hero .lede, .hero .quote, .hero .stack{ max-width:640px; margin-left:auto; margin-right:auto; }
+.hero .quote{ border-left:none; padding-left:0; }
+.hero .lede{ text-align:justify; text-align-last:center; }
+.hero .cue{ justify-content:center; }
+.cue{ margin-top:48px; font-family:"IBM Plex Mono",monospace; font-size:12px; letter-spacing:.22em;
+  text-transform:uppercase; color:var(--faint); display:flex; align-items:center; gap:11px; }
+.cue span{ width:6px; height:6px; border-radius:50%; background:var(--red);
+  animation:blink 2.4s var(--ease) infinite; }
+@keyframes blink{ 0%,100%{opacity:.25} 50%{opacity:1} }
+
+.quote{ font-style:italic; color:var(--dim); font-size:clamp(15px,1.8vw,17px);
+  margin:20px 0 0; padding-left:16px;
+  border-left:2px solid color-mix(in srgb, var(--accent,var(--blue)) 45%, transparent); max-width:52ch; }
+.quote cite{ display:block; margin-top:7px; font-style:normal; font-family:"IBM Plex Mono",monospace;
+  font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); }
+
+/* Center each section's header block (eyebrow/title/quote/lede), same
+   treatment as the hero, while cards/gallery/links below stay in normal flow */
+.waypoint > .eyebrow, .waypoint > .title, .waypoint > .quote, .waypoint > .lede{
+  text-align:center; margin-left:auto; margin-right:auto; }
+.waypoint > .eyebrow{ justify-content:center; }
+.waypoint > .quote{ border-left:none; padding-left:0; text-align:justify; text-align-last:center; }
+.waypoint > .lede{ text-align:justify; text-align-last:center; }
+
+/* Cards --------------------------------------------------------*/
+.cards{ display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:18px; margin-top:28px; }
+.card{ background:var(--bg-card); border:.5px solid rgba(240,241,247,.09); border-radius:14px;
+  padding:20px 22px; transition:border-color .5s var(--ease), transform .5s var(--ease); }
+.card:hover{ border-color:rgba(138,180,255,.4); transform:translateY(-3px); }
+.card h3{ font-family:"Space Grotesk",sans-serif; font-weight:500; font-size:19px; margin:0 0 6px; }
+.card p{ margin:0; color:var(--dim); font-size:15px; }
+.card .m{ font-family:"IBM Plex Mono",monospace; font-size:12px; color:var(--faint);
+  letter-spacing:.06em; margin-bottom:9px; }
+.card p a{ color:var(--blue); text-decoration:none; border-bottom:.5px solid currentColor; }
+.card.featured{ border-color:rgba(138,180,255,.22); grid-column:1/-1; }
+.card ul{ margin:12px 0 0; padding-left:18px; display:grid; gap:9px; }
+.card li{ font-size:14px; color:var(--dim); }
+.card li b{ color:var(--ink); font-weight:500; }
+.card .grade{ color:var(--blue); font-family:"IBM Plex Mono",monospace; font-size:12.5px; }
+.card-head{ display:flex; align-items:center; gap:14px; margin-bottom:10px; }
+.card-head .logo{ height:44px; min-width:44px; max-width:110px; border-radius:10px; background:#fff;
+  flex:none; display:flex; align-items:center; justify-content:center; padding:6px 9px;
+  box-shadow:0 10px 24px -10px rgba(0,0,0,.55); }
+.card-head .logo img{ height:100%; width:auto; max-width:100%; object-fit:contain; display:block; }
+.card-head h3{ margin:0; }
+.card > .m{ margin-bottom:9px; }
+.footnote{ margin-top:18px; font-family:"IBM Plex Mono",monospace; font-size:12px; color:var(--faint); }
+.stack{ font-family:"IBM Plex Mono",monospace; font-size:12.5px; color:var(--faint);
+  letter-spacing:.03em; margin:16px 0 0; max-width:60ch; }
+
+/* Photo gallery ---------------------------------------------------*/
+.gallery{ display:grid; grid-template-columns:repeat(2,1fr); gap:30px;
+  margin-top:30px; }
+@media(max-width:900px){ .gallery{ grid-template-columns:1fr; } }
+.gallery .wide{ grid-column:1/-1; text-align:center; }
+.gallery .wide img.showcase{ width:100%; max-width:700px; height:auto; display:block;
+  margin:0 auto; border-radius:16px; }
+.gallery .wide figcaption{ text-align:center; }
+.gallery .wide figcaption p{ margin-left:auto; margin-right:auto; }
+/* Two large photos side by side - first one in the markup sits on the left */
+.showcase-row{ display:flex; gap:30px; flex-wrap:wrap; align-items:flex-start; }
+.showcase-row figure{ flex:1 1 340px; margin:0; }
+.showcase-row img.showcase{ width:100%; max-width:100%; height:auto; display:block;
+  margin:0; border-radius:16px; }
+.frame{ aspect-ratio:1/1; border-radius:16px; border:1px dashed rgba(240,241,247,.16);
+  background:var(--bg-card); display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:8px; color:var(--faint); overflow:hidden; position:relative;
+  padding:8px; }
+.frame.photo,.frame:has(img),.frame:has(video){ padding:0; border:none;
+  background:var(--bg); box-shadow:none; }
+.frame img,.frame video{ width:100%; height:100%; object-fit:cover; border-radius:16px; display:block; }
+.frame.photo img,.frame.photo video{ object-fit:contain; }
+.frame .mk{ width:26px; height:26px; opacity:.55; }
+.frame span{ font-family:"IBM Plex Mono",monospace; font-size:11.5px; letter-spacing:.04em;
+  padding:0 12px; text-align:center; }
+figcaption{ margin-top:12px; font-size:14px; }
+figcaption b{ display:block; font-family:"Space Grotesk",sans-serif; font-weight:500; color:var(--ink);
+  font-size:16px; }
+figcaption .m{ color:var(--faint); font-size:12.5px; font-family:"IBM Plex Mono",monospace; }
+figcaption p{ margin:8px 0 0; color:var(--dim); font-size:14px; line-height:1.65; max-width:48ch; }
+
+/* Finale ---------------------------------------------------------*/
+.links{ display:flex; flex-wrap:wrap; justify-content:center; gap:14px 28px; margin-top:26px;
+  font-family:"IBM Plex Mono",monospace; font-size:14px; }
+.links a{ color:var(--ink); text-decoration:none; border-bottom:.5px solid var(--red);
+  padding-bottom:3px; transition:color .3s; }
+.links a:hover{ color:var(--red); }
+.signoff{ display:flex; align-items:center; justify-content:center; gap:10px; margin-top:40px; color:var(--faint);
+  font-family:"IBM Plex Mono",monospace; font-size:12px; }
+.signoff .orbit{ width:20px; height:20px; }
+
+@media(max-width:640px){
+  .sitemark span{ display:none; }
+  .waypoint{ padding-left:24px; padding-right:24px; }
+}
+@media(prefers-reduced-motion:reduce){
+  *{ animation:none!important; transition-duration:.01ms!important; }
+  .waypoint{ opacity:1; transform:none; filter:none; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="field"></canvas>
+<div id="glow"></div>
+
+<div class="sitemark">
+  <span class="orbit"><i></i><i></i><span class="core"></span></span>
+  <span>worldline</span>
+</div>
+
+<div class="hud" id="hud">
+  <div>τ&nbsp; <b id="tau">00:00:00</b></div>
+  <div>v&nbsp; <b id="vel">0.00 c</b></div>
+</div>
+
+<nav class="secnav" id="secnav">
+  <a href="#origin" data-wp="origin">Home</a>
+  <a href="#education" data-wp="education">Education</a>
+  <a href="#work" data-wp="work">Work</a>
+  <a href="#research" data-wp="research">Research</a>
+  <a href="#projects" data-wp="projects">Projects</a>
+  <a href="#builds" data-wp="builds">Museum</a>
+  <a href="#convergence" data-wp="convergence">Contact</a>
+</nav>
+
+<main class="stage">
+
+  <!-- ORIGIN - photon exchange, e⁻e⁻ scattering ----------------- -->
+  <section class="waypoint hero reveal" data-wp="origin" id="origin">
+    <svg class="thread" data-thread="origin"></svg>
+    <p class="eyebrow"><span class="dot"></span> <b>t₀</b> origin</p>
+    <h1 class="title">Florin Manea</h1>
+    <p class="sub"> A journey through one life</p>
+    <blockquote class="quote">"What I cannot create, I do not understand."<cite>Richard Feynman</cite></blockquote>
+    <p class="lede" style="margin-top:14px">Machine Learning Engineer at <strong>Adobe</strong>, working on generative
+      diffusion models by day - and a theoretical physicist chasing <strong>black holes and quantum fields</strong>
+      the rest of the time. Finishing a Computer Engineering degree in Bucharest, after an accelerated detour through
+      Sapienza's Theoretical Physics &amp; AI track in Rome.</p>
+    <p class="stack">C · C++ · Python · SQL · PyTorch · TensorFlow · Normalizing Flows · Diffusion Models · React · Three.js · Docker · Kubernetes · HPC</p>
+    <div class="cue"><span></span> scroll on - curiosity is the only prerequisite</div>
+  </section>
+
+  <!-- EDUCATION -------------------------------------------------- -->
+  <section class="waypoint reveal" data-wp="education" id="education" style="--accent:var(--blue)">
+    <svg class="thread" data-thread="education"></svg>
+    <p class="eyebrow"><span class="dot"></span> <b>01</b> foundation</p>
+    <h2 class="title">Education</h2>
+    <blockquote class="quote">"Study hard what interests you the most in the most undisciplined, irreverent and
+      original manner possible."<cite>Richard Feynman</cite></blockquote>
+    <p class="lede">Turns out you can enroll in a graduate physics program with zero prerequisites and see what
+      happens. This is the story of that experiment, plus the Computer Engineering degree it was technically
+      a detour from.</p>
+    <div class="cards">
+      <div class="card featured">
+        <p class="m">Feb 2026 - July 2026 · Sapienza University of Rome</p>
+        <h3>Accelerated MSc/PhD Track - Theoretical Physics (Gravity &amp; QFT) &amp; AI</h3>
+        <p>I signed up for an accelerated graduate track in gravity, quantum field theory and AI as a 3rd-year
+          computer-science undergrad who had never taken a physics prerequisite in his life. Pretty fun.
+          <strong>GPA: 29/30.</strong></p>
+        <ul>
+          <li><b>Gravitational Waves &amp; Black Hole Physics</b> - <span class="grade">30/30 e lode</span>
+            (Prof. Paolo Pani). Black-hole perturbations, quasinormal modes, tidal deformability; Kerr geometry,
+            the Penrose process, superradiance, gravitational-wave emission - everything a black hole gets up to
+            when it thinks no one's looking.</li>
+          <li><b>Theory of Fundamental Interactions</b> - <span class="grade">29/30</span> (Prof. Alfredo Urbano).
+            Derived the Standard Model from first principles - non-abelian gauge invariance, spontaneous symmetry
+            breaking, the Higgs mechanism, Poincaré representations - and built gravity as a non-linear gauge
+            theory, which is a very long way of saying I rebuilt the universe's rulebook and checked it against
+            the original (haha).</li>
+          <li><b>Particle Physics &amp; Detectors</b> - <span class="grade">30/30 &amp; 27/30</span>. Deep inelastic
+            scattering, CP violation, CKM phenomenology, lepton flavor universality - politely asking the universe
+            why there's more matter than antimatter, and getting a partial answer (sad face).</li>
+          <li><b>Advanced Machine Learning for Physics</b> - <span class="grade">27/30</span>. Autoencoders,
+            normalizing flows and GNNs on CINECA's Leonardo HPC, trained on Standard-Model QCD jets to flag
+            anomalous "emerging jets" from ATLAS track-level data - teaching a neural network to be suspicious
+            of jets.</li>
+        </ul>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <p class="m">Expected June 2027 · University of Bucharest</p>
+        <h3>B.Sc. Computer Engineering / Computer Science</h3>
+        <p>The degree all of the above was technically a detour from. Three years in, heading
+          into the fourth - Linear Algebra, Real Analysis, Complex Analysis, Machine Learning, Algorithms, Operating Systems and
+          Computer Networks, taken more or less in parallel with the physics. <strong>Current GPA: 9.6/10.</strong></p>
+      </div>
+    </div>
+    <p class="footnote">Merit Scholarship, University of Bucharest - top 10 students · UniBuc Mathematics
+      Competition 2023 - finalist out of 500, proof this started well before the black holes did.</p>
+  </section>
+
+  <!-- WORK --------------------------------------------------------- -->
+  <section class="waypoint reveal" data-wp="work" id="work" style="--accent:var(--amber)">
+    <svg class="thread" data-thread="work"></svg>
+    <p class="eyebrow"><span class="dot"></span> <b>02</b> momentum</p>
+    <h2 class="title">Work</h2>
+    <blockquote class="quote">"The first principle is that you must not fool yourself - and you are the easiest
+      person to fool."<cite>Richard Feynman</cite></blockquote>
+    <p class="lede">What I do when I'm not asking a blackboard uncomfortable questions.</p>
+    <div class="cards">
+      <div class="card">
+        <div class="card-head">
+          <span class="logo"><img src="Adobe-Logo-History-5-1200x750.webp" alt="Adobe logo"></span>
+          <h3>Adobe</h3>
+        </div>
+        <p class="m">Machine Learning Engineer · Intern · Adobe · July 2026 - Present</p>
+        <p>Developing and scaling generative AI architectures - diffusion models and normalizing flows - for
+          enterprise deployment, and optimizing the math and pipelines underneath so they don't fall over at
+          scale.</p></div>
+      <div class="card">
+        <div class="card-head">
+          <span class="logo"><img src="RO_RO50000M202410824.webp" alt="Institute of Space Science logo"></span>
+          <h3>Institute of Space Science</h3>
+        </div>
+        <p class="m">Researcher, Theoretical Physics · Institute of Space Science, Măgurele · June 2024 - Present</p>
+        <p>Building numerical models of how matter falls into compact objects, using General Relativity and
+          Quantum Mechanics as the rulebook. Started as an undergraduate researcher there at 19, mostly because
+          I enjoyed talking to my colleagues.</p></div>
+      <div class="card">
+        <div class="card-head">
+          <span class="logo"><img src="facult-mi.webp" alt="Faculty of Mathematics and Computer Science, University of Bucharest logo"></span>
+          <h3>FMI</h3>
+        </div>
+        <p class="m">IT &amp; Network Infrastructure · University of Bucharest · June 2025 - Sep 2025</p>
+        <p>Migrated the faculty's entire IT infrastructure - servers, workstations, switches - for 1,000+ users
+          into a new building, with zero downtime. Turns out that's harder than deriving the Standard Model (carrying out servers around is pretty demanding).</p></div>
+    </div>
+  </section>
+
+  <!-- RESEARCH ------------------------------------------------------- -->
+  <section class="waypoint reveal" data-wp="research" id="research" style="--accent:var(--violet)">
+    <svg class="thread" data-thread="research"></svg>
+    <p class="eyebrow"><span class="dot"></span> <b>03</b> evidence</p>
+    <h2 class="title">Research</h2>
+    <blockquote class="quote">"Spacetime tells matter how to move; matter tells spacetime how to
+      curve."<cite>John Archibald Wheeler</cite></blockquote>
+    <p class="lede">Two papers, two very different ways of getting gravity to explain itself.</p>
+    <div class="cards">
+      <div class="card">
+        <p class="m">arXiv:2511.21504 · Currently under peer-review</p>
+        <h3>Entanglement Entropy of a Non-Minimally Coupled Self-Interacting Scalar across a Schwarzschild Horizon</h3>
+        <p>Solo work: asked how much a black hole's horizon actually "knows" about the quantum field sitting on
+          top of it, then did the considerable math to find out - analytic formulas for the renormalized Newton
+          constant and first-order entanglement-entropy corrections via the replica trick and heat-kernel
+          techniques. Corrections vanish for conformally coupled fields (ξ = 1/6) and stay consistent with the
+          Bekenstein–Hawking area law, which is reassuring, because otherwise something would be very wrong.
+          <a href="https://arxiv.org/abs/2511.21504" target="_blank" rel="noopener" style="white-space:nowrap">read it &rarr;</a></p>
+      </div>
+      <div class="card">
+        <p class="m">with Octavian Micu · Institute of Space Science, Măgurele</p>
+        <h3>Accretion onto Neutron Stars and Black Holes in Bootstrapped Newtonian Gravity</h3>
+        <p>Octavian and I built polytropic star models and tested how matter falls onto neutron stars and black
+          holes if gravity isn't quite Newton's - Bondi accretion, compact-object stability, and accretion properties
+          came out the other side.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROJECTS ------------------------------------------------------- -->
+  <section class="waypoint reveal" data-wp="projects" id="projects" style="--accent:var(--teal)">
+    <svg class="thread" data-thread="projects"></svg>
+    <p class="eyebrow"><span class="dot"></span> <b>04</b> output</p>
+    <h2 class="title">Projects</h2>
+    <blockquote class="quote">"The best way to predict the future is to invent it."<cite>Alan Kay</cite></blockquote>
+    <p class="lede">Built because sitting still felt like a waste of a working GPU.</p>
+    <div class="cards">
+      <div class="card"><p class="m">React · Three.js · FastAPI · Node.js · Docker</p>
+        <h3>ExoExplorer (2025)</h3>
+        <p>A real-time 3D web app for poking around astronomical data, because spreadsheets are no way to look
+          at the universe. FastAPI + Node.js backend, shipped in Docker (You can also see planets, stars and even the curvature of spacetime!).</p></div>
+      <div class="card"><p class="m">Python · JavaScript · SQL</p>
+        <h3>SciMind (2025)</h3>
+        <p>An interactive platform for learning AI and quantum mechanics - built for people who, like me, learn
+          better by breaking things.</p></div>
+      <div class="card"><p class="m">CLIP · FAISS</p>
+        <h3>Logo Similarity Pipeline (2025)</h3>
+        <p>A large-scale pipeline for figuring out which logos look suspiciously like each other, using CLIP
+          embeddings and FAISS nearest-neighbor search.</p></div>
+    </div>
+  </section>
+
+  <!-- BUILDS + PHOTO GALLERY (the one place the orbit mark belongs) -->
+  <section class="waypoint reveal" data-wp="builds" id="builds" style="--accent:var(--rose); min-height:auto; padding-bottom:10vh;">
+    <svg class="thread" data-thread="builds"></svg>
+    <p class="eyebrow"><svg class="mk" width="15" height="15" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="4" fill="currentColor"/>
+        <ellipse cx="20" cy="20" rx="17" ry="8" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".6" transform="rotate(-20 20 20)"/>
+      </svg> <b>05</b> exhibit</p>
+    <h2 class="title">The Curiosity Museum</h2>
+    <blockquote class="quote">"Play is the highest form of research."<cite>attributed to Albert Einstein</cite></blockquote>
+    <p class="lede">A small physical museum of things I've taken apart and put back together - Lego builds,
+      jigsaw puzzles, and a growing shelf of Hanayama puzzles, including the hardest one they make, which I've
+      disassembled and solved enough times to unofficially call myself a Master of it.</p>
+
+    <!-- Replace each .frame's contents with your own <img> or <video>, e.g.:
+         <div class="frame"><img src="solar-system.gif" alt="Motorised Lego solar system"></div> -->
+    <div class="gallery">
+      <figure><div class="frame">
+          <svg class="mk" width="26" height="26" viewBox="0 0 40 40">
+            <circle cx="20" cy="20" r="4" fill="currentColor"/>
+            <ellipse cx="20" cy="20" rx="17" ry="8" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".55" transform="rotate(-20 20 20)"/>
+          </svg><span>drop your gif here</span></div>
+        <figcaption><b>Working solar system</b><span class="m">lego · mechanical</span>
+          <p>A motorised orrery, because a static model of the solar system felt like cheating. Getting nine
+            orbital periods to stay in ratio with two off-the-shelf gear trains was the actual research problem here.</p>
+        </figcaption></figure>
+      <figure><div class="frame"><span>drop a photo here</span></div>
+        <figcaption><b>Italian art build</b><span class="m">lego · puzzle</span>
+          <p>Picked up mid-Sapienza semester as a controlled experiment in doing something with my hands that
+            wasn't gauge theory. Fewer symmetry groups, still surprisingly easy to get wrong.</p>
+        </figcaption></figure>
+      <figure><div class="frame"><span>drop a photo here</span></div>
+        <figcaption><b>Bordeaux</b><span class="m">lego · puzzle</span>
+          <p>The skyline puzzle that taught me every French roof is a slightly different shade of grey, and that
+            "slightly different" is exactly where an afternoon disappears.</p>
+        </figcaption></figure>
+      <figure><div class="frame"><span>drop a photo here</span></div>
+        <figcaption><b>Sagrada Família</b><span class="m">lego · puzzle</span>
+          <p>Gaudí never used a straight line if he could help it, which makes for a beautiful cathedral and a
+            deeply unreasonable puzzle. Worth every oddly-shaped piece.</p>
+        </figcaption></figure>
+      <figure class="wide">
+        <img class="showcase" src="Las Vegas.png" alt="Las Vegas Lego skyline build">
+        <figcaption><b>Las Vegas</b><span class="m">lego · puzzle · 2,000 pieces</span>
+          <p>Two thousand pieces of Las Vegas at night, put together over more weekends than I'd like to admit.
+            Turns out even a city built on chaos comes together eventually - one piece at a time.</p>
+        </figcaption></figure>
+    </div>
+  </section>
+
+  <!-- CONVERGENCE ------------------------------------------------------ -->
+  <section class="waypoint finale reveal" data-wp="convergence" id="convergence">
+    <svg class="thread" data-thread="convergence"></svg>
+    <p class="eyebrow"><span class="dot"></span> <b>t → ∞</b> convergence</p>
+    <h2 class="title">Let's talk</h2>
+    <blockquote class="quote">"We are a way for the cosmos to know itself."<cite>Carl Sagan</cite></blockquote>
+    <p class="lede">Everything above converges here, more or less the way worldlines do. ML engineer, physicist,
+      builder - say hello.</p>
+    <div class="links">
+      <a href="mailto:maneaflorin1729@gmail.com">email</a>
+      <a href="https://github.com/fazy1729" target="_blank" rel="noopener">github</a>
+      <a href="https://linkedin.com/in/florin-manea-0a0b72190" target="_blank" rel="noopener">linkedin</a>
+    </div>
+    <div class="signoff"><span class="orbit"><i></i><i></i><span class="core"></span></span> built as one continuous journey</div>
+  </section>
+
+</main>
+
+<script>
+"use strict";
+const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const clamp = (v,a,b)=>Math.max(a,Math.min(v,b));
+const ease  = t=>1-Math.pow(1-t,3);
+
+/* ============================================================
+   0. THREAD - a single worldline down the left margin, running
+      through every section without a break at the seams: a gentle
+      wave, a hollow node at each waypoint, a dashed leader out to
+      that section's title, and - only at the very end - a spiral
+      into a black hole. Each section's <svg class="thread"> is sized
+      to its own actual pixel height so the wave always meets the
+      section above and below at the same x.
+   ============================================================ */
+function wavyPath(x0,y0,x1,y1,humps,amp,alt){
+  const dx=x1-x0, dy=y1-y0, len=Math.hypot(dx,dy)||1;
+  const ux=dx/len, uy=dy/len, px=-uy, py=ux, step=len/humps;
+  const base=t=>[x0+ux*t, y0+uy*t];
+  let d = `M${x0},${y0}`;
+  for(let i=0;i<humps;i++){
+    const dir = alt ? (i%2===0?1:-1) : 1;
+    const t0=i*step, t3=(i+1)*step, t1=t0+step/3, t2=t0+step*2/3;
+    const [bx1,by1]=base(t1), [bx2,by2]=base(t2), [ex,ey]=base(t3);
+    const c1x=bx1+px*dir*amp, c1y=by1+py*dir*amp;
+    const c2x=bx2+px*dir*amp, c2y=by2+py*dir*amp;
+    d += ` C${c1x.toFixed(2)},${c1y.toFixed(2)} ${c2x.toFixed(2)},${c2y.toFixed(2)} ${ex.toFixed(2)},${ey.toFixed(2)}`;
+  }
+  return d;
+}
+
+const WAVE_X = 14, NODE_R = 5;
+
+function threadMarkup(kind, W, H, nodeY, leaderEnd){
+  const accent = 'var(--accent,var(--red))';
+  const leaderStart = WAVE_X + NODE_R + 6;
+  const leaderEndX = Math.max(leaderEnd, leaderStart + 60);
+  const leaderHumps = Math.max(4, Math.round((leaderEndX - leaderStart)/15));
+  const leader = `<path class="propagator" pathLength="1" d="${wavyPath(leaderStart, nodeY, leaderEndX, nodeY, leaderHumps, 3, true)}"
+      fill="none" stroke="${accent}" stroke-width="1.1"/>`;
+  const mask = `<circle class="mask" cx="${WAVE_X}" cy="${nodeY}" r="${NODE_R+3}" fill="var(--bg)" stroke="none"/>`;
+  const node = `<circle pathLength="1" cx="${WAVE_X}" cy="${nodeY}" r="${NODE_R}"
+      fill="var(--bg)" stroke="${accent}" stroke-width="1.4"/>`;
+
+  if(kind === 'convergence'){
+    const spiralH = Math.min(170, H*0.42);
+    const mainH = H - spiralH;
+    const bx = WAVE_X + 30, by = H - spiralH*0.42;
+    const wave = `<path pathLength="1" d="${wavyPath(WAVE_X,0,WAVE_X,mainH,Math.max(2,Math.round(mainH/70)),7,1)}"
+        fill="none" stroke="var(--ink)" stroke-width="1.3"/>`;
+    const spiral = `<path pathLength="1"
+        d="M${WAVE_X},${mainH} C${WAVE_X+8},${mainH+22} ${bx-28},${by-26} ${bx-8},${by-13}
+           C${bx+14},${by-2} ${bx-13},${by+9} ${bx},${by}"
+        fill="none" stroke="var(--red)" stroke-width="1.3"/>`;
+    const rings = `<circle pathLength="1" class="fade" cx="${bx}" cy="${by}" r="30" fill="none" stroke="var(--blue)" stroke-width="1" opacity=".22"/>
+      <circle pathLength="1" class="fade" cx="${bx}" cy="${by}" r="20" fill="none" stroke="var(--blue)" stroke-width="1" opacity=".35"/>
+      <circle pathLength="1" class="fade" cx="${bx}" cy="${by}" r="13" fill="#05060d" stroke="var(--ink)" stroke-width="1"/>`;
+    return wave + spiral + rings + leader;
+  }
+
+  const humps = Math.max(2, Math.round(H/70));
+  const wave = `<path pathLength="1" d="${wavyPath(WAVE_X,0,WAVE_X,H,humps,7,1)}"
+      fill="none" stroke="var(--ink)" stroke-width="1.3"/>`;
+
+  let extra = '';
+  if(kind === 'builds'){
+    const specks = [[-16,-34],[-26,-8],[-10,18]];
+    extra = specks.map(([dx,dy])=>
+      `<circle class="fade" cx="${WAVE_X+dx}" cy="${nodeY+40+dy}" r="1.6" fill="var(--rose)" opacity=".7"/>`
+    ).join('');
+  }
+
+  return wave + mask + node + leader + extra;
+}
+
+const threadEls = document.querySelectorAll('.thread');
+function buildThreads(){
+  threadEls.forEach(svg=>{
+    const section = svg.parentElement;
+    const H = section.offsetHeight, W = section.offsetWidth;
+    const eyebrow = section.querySelector('.eyebrow');
+    const sRect = section.getBoundingClientRect(), eRect = eyebrow.getBoundingClientRect();
+    const nodeY = eRect.top - sRect.top + eRect.height/2;
+    const leaderEnd = parseFloat(getComputedStyle(section).paddingLeft) - 14;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = threadMarkup(svg.dataset.thread, W, H, nodeY, leaderEnd);
+  });
+}
+
+/* ============================================================
+   1. QUANTUM FIELD - flowing particle drift
+   ============================================================ */
+const cv = document.getElementById('field'), cx = cv.getContext('2d');
+let P = [];
+
+function resize(){
+  cv.width = innerWidth; cv.height = innerHeight;
+  const n = Math.min(360, Math.floor(innerWidth*innerHeight/6200));
+  P = Array.from({length:n}, spawn);
+  cx.fillStyle = '#05060d'; cx.fillRect(0,0,cv.width,cv.height);
+}
+function spawn(){ return { x:Math.random()*cv.width, y:Math.random()*cv.height,
+  px:0, py:0, life:60+Math.random()*160 }; }
+
+function angle(x,y,t){
+  return (Math.sin(x*0.0016 + t*0.00018)
+        + Math.cos(y*0.0014 - t*0.00013)
+        + Math.sin((x+y)*0.0009 + t*0.00010)) * 1.5;
+}
+
+let warp = 0;
+
+function tick(t){
+  cx.fillStyle = 'rgba(5,6,13,'+(0.12 - warp*0.06)+')';
+  cx.fillRect(0,0,cv.width,cv.height);
+
+  const speed = 0.55 + warp*3;
+  const warm = redshift;
+  for(const p of P){
+    p.px = p.x; p.py = p.y;
+    let a = angle(p.x, p.y, t);
+    let vx = Math.cos(a)*speed, vy = Math.sin(a)*speed;
+    p.x += vx; p.y += vy; p.life--;
+
+    cx.strokeStyle = 'rgba('
+      + Math.round(138 + warm*100) + ','
+      + Math.round(180 - warm*60)  + ','
+      + Math.round(255 - warm*130) + ',0.5)';
+    cx.lineWidth = 1;
+    cx.beginPath(); cx.moveTo(p.px,p.py); cx.lineTo(p.x,p.y); cx.stroke();
+
+    if(p.life<0 || p.x<0||p.x>cv.width||p.y<0||p.y>cv.height) Object.assign(p, spawn());
+  }
+  warp *= 0.92;
+  requestAnimationFrame(tick);
+}
+
+/* ============================================================
+   2. SCROLL - warp + redshift + time dilation
+   ============================================================ */
+let lastY = scrollY, redshift = 0;
+function onScroll(){
+  const max = document.body.scrollHeight - innerHeight;
+  const p = clamp(scrollY/max, 0, 1);
+  const dv = Math.abs(scrollY - lastY); lastY = scrollY;
+  warp = clamp(warp + dv*0.004, 0, 1);
+  redshift = ease(p);
+  document.getElementById('glow').style.opacity = (redshift*0.2).toFixed(3);
+  document.getElementById('vel').textContent = (0.00 + p*0.99).toFixed(2)+' c';
+  document.getElementById('vel').classList.toggle('warn', p>0.9);
+}
+
+/* ============================================================
+   3. REVEAL - fade/draw in once
+   ============================================================ */
+document.querySelectorAll('.reveal').forEach(t => new IntersectionObserver((es)=>{
+  es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); warp = clamp(warp+0.3,0,1); } });
+},{threshold:0, rootMargin:'0px 0px -12% 0px'}).observe(t));
+
+/* section nav - highlight whichever waypoint crosses the middle band */
+const navLinks = document.querySelectorAll('.secnav a');
+const navObserver = new IntersectionObserver((es)=>{
+  es.forEach(e=>{
+    if(e.isIntersecting){
+      const id = e.target.dataset.wp;
+      navLinks.forEach(a => a.classList.toggle('active', a.dataset.wp === id));
+    }
+  });
+},{rootMargin:'-45% 0px -50% 0px'});
+document.querySelectorAll('.waypoint').forEach(s => navObserver.observe(s));
+
+/* ============================================================
+   4. PROPER TIME - clock dilates near the horizon
+   ============================================================ */
+let tau = 0;
+function clock(){
+  const step = 1 - redshift*0.97;
+  tau += step;
+  const s = Math.floor(tau)%60, m = Math.floor(tau/60)%60, h = Math.floor(tau/3600);
+  const pad = n=>String(n).padStart(2,'0');
+  document.getElementById('tau').textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
+  setTimeout(clock, 120 + redshift*900);
+}
+
+resize();
+addEventListener('resize', resize);
+addEventListener('resize', buildThreads);
+addEventListener('scroll', onScroll, {passive:true});
+onScroll(); clock(); buildThreads();
+addEventListener('load', buildThreads);
+if(!reduced) requestAnimationFrame(tick);
+</script>
+</body>
+</html>

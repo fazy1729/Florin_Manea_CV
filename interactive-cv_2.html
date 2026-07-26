@@ -163,6 +163,18 @@ body{
 .card ul{ margin:12px 0 0; padding-left:18px; display:grid; gap:9px; }
 .card li{ font-size:14px; color:var(--dim); }
 .card li b{ color:var(--ink); font-weight:500; }
+
+/* Project cards - a screenshot up top (bleeding to the card's edges),
+   then the usual text, then a link out to the repo */
+.card.project{ padding:0; overflow:hidden; display:flex; flex-direction:column; }
+.card.project .shot{ aspect-ratio:16/10; overflow:hidden; background:var(--bg); }
+.card.project .shot img{ width:100%; height:100%; object-fit:contain; display:block; }
+#robotics .card.project .shot img{ object-fit:cover; }
+.card.project .body{ padding:18px 20px 20px; }
+.card.project .repo-link{ display:inline-flex; align-items:center; gap:6px; margin-top:14px;
+  font-family:"IBM Plex Mono",monospace; font-size:12.5px; color:var(--blue); text-decoration:none;
+  border-bottom:.5px solid transparent; transition:border-color .3s var(--ease); }
+.card.project .repo-link:hover{ border-color:currentColor; }
 .card .grade{ color:var(--blue); font-family:"IBM Plex Mono",monospace; font-size:12.5px; }
 .card-head{ display:flex; align-items:center; gap:14px; margin-bottom:10px; }
 .card-head .logo{ height:44px; min-width:44px; max-width:110px; border-radius:10px; background:#fff;
@@ -181,14 +193,61 @@ body{
 @media(max-width:900px){ .gallery{ grid-template-columns:1fr; } }
 .gallery .wide{ grid-column:1/-1; text-align:center; }
 .gallery .wide img.showcase{ width:100%; max-width:700px; height:auto; display:block;
-  margin:0 auto; border-radius:16px; }
+  margin:0 auto; }
 .gallery .wide figcaption{ text-align:center; }
 .gallery .wide figcaption p{ margin-left:auto; margin-right:auto; }
-/* Two large photos side by side - first one in the markup sits on the left */
-.showcase-row{ display:flex; gap:30px; flex-wrap:wrap; align-items:flex-start; }
-.showcase-row figure{ flex:1 1 340px; margin:0; }
-.showcase-row img.showcase{ width:100%; max-width:100%; height:auto; display:block;
-  margin:0; border-radius:16px; }
+/* Two (or more) large photos in a row - all photos share the same display
+   height (portrait or landscape) so captions always line up underneath,
+   and a tall portrait shot can never dwarf its landscape neighbours */
+.showcase-row{ display:flex; gap:30px; flex-wrap:wrap; align-items:flex-start; justify-content:center; }
+.showcase-row figure{ flex:1 1 340px; max-width:460px; margin:0; display:flex; flex-direction:column; align-items:center; }
+.showcase-row figure.big{ flex:1.3 1 420px; max-width:560px; }
+.showcase-row img.showcase{ width:auto; max-width:100%; height:380px; object-fit:contain; display:block; margin:0 auto; }
+@media(max-width:600px){ .showcase-row img.showcase{ height:280px; } }
+.showcase-row figcaption{ text-align:center; }
+.showcase-row figcaption p{ margin-left:auto; margin-right:auto; }
+#euro-puzzles figcaption{ margin-top:-4px; }
+#euro-puzzles figure:first-child figcaption{ margin-top:-24px; }
+
+/* Exhibits - one large piece at a time, media on one side and a museum
+   placard (title/tag/story) on the other, alternating sides down the page */
+.exhibit{ display:flex; align-items:center; gap:54px; margin-top:70px; }
+.exhibit.reverse{ flex-direction:row-reverse; }
+.exhibit:first-of-type{ margin-top:36px; }
+.exhibit-media{ flex:1 1 58%; min-width:0; }
+.exhibit-info{ flex:1 1 38%; min-width:0; }
+/* Lego builds get ~20% more room than the puzzle exhibits (e.g. Hanayama) */
+.exhibit.lego .exhibit-media{ flex:1 1 70%; }
+.exhibit.lego .exhibit-info{ flex:1 1 26%; }
+.exhibit-media img{ width:100%; height:auto; display:block; }
+.exhibit-media .pair-photos{ display:flex; gap:10px; }
+.exhibit-media .pair-photos img{ width:50%; }
+.exhibit-media .fig-panel{ background:#fff; border-radius:14px; padding:16px; }
+.exhibit-media .evolve-pair{ display:flex; align-items:center; gap:16px; }
+.exhibit-media .evolve-pair img{ flex:1 1 0; width:0; min-width:0; }
+.exhibit-media .evolve-arrow{ flex:none; display:flex; flex-direction:column; align-items:center;
+  gap:4px; color:var(--faint); }
+.exhibit-media .evolve-arrow .glyph{ font-size:26px; line-height:1; color:var(--accent,var(--rose)); }
+.exhibit-media .evolve-arrow .tag{ font-family:"IBM Plex Mono",monospace; font-size:10.5px;
+  letter-spacing:.1em; text-transform:uppercase; white-space:nowrap; }
+.eyebrow-mini{ font-family:"IBM Plex Mono",monospace; font-size:11px;
+  letter-spacing:.14em; text-transform:uppercase; color:var(--faint); margin:0 0 10px; }
+.exhibit-info h3{ font-family:"Space Grotesk",sans-serif; font-weight:600; font-size:26px; margin:0 0 8px; }
+.exhibit-info .m{ font-family:"IBM Plex Mono",monospace; font-size:12.5px; color:var(--accent,var(--rose));
+  letter-spacing:.05em; margin:0 0 14px; display:block; }
+.exhibit-info p{ margin:0; color:var(--dim); font-size:15.5px; line-height:1.7; max-width:44ch; }
+.exhibit-info p a{ color:var(--blue); text-decoration:none; border-bottom:.5px solid currentColor; white-space:nowrap; }
+@media(max-width:820px){
+  .exhibit, .exhibit.reverse{ flex-direction:column; gap:22px; }
+  .exhibit-info p{ max-width:none; }
+}
+
+/* Triptych - a small wall of similarly-scaled framed pieces */
+.triptych{ display:flex; flex-wrap:wrap; justify-content:center; gap:30px; margin-top:70px; }
+.triptych .piece{ flex:0 1 320px; text-align:center; }
+.triptych .piece img{ width:100%; height:auto; display:block; }
+.triptych .piece figcaption{ text-align:center; }
+.triptych .piece figcaption p{ margin-left:auto; margin-right:auto; }
 .frame{ aspect-ratio:1/1; border-radius:16px; border:1px dashed rgba(240,241,247,.16);
   background:var(--bg-card); display:flex; flex-direction:column; align-items:center;
   justify-content:center; gap:8px; color:var(--faint); overflow:hidden; position:relative;
@@ -247,6 +306,7 @@ figcaption p{ margin:8px 0 0; color:var(--dim); font-size:14px; line-height:1.65
   <a href="#work" data-wp="work">Work</a>
   <a href="#research" data-wp="research">Research</a>
   <a href="#projects" data-wp="projects">Projects</a>
+  <a href="#robotics" data-wp="robotics">Robotics</a>
   <a href="#builds" data-wp="builds">Museum</a>
   <a href="#convergence" data-wp="convergence">Contact</a>
 </nav>
@@ -381,6 +441,38 @@ figcaption p{ margin:8px 0 0; color:var(--dim); font-size:14px; line-height:1.65
           came out the other side.</p>
       </div>
     </div>
+
+    <div class="exhibit">
+      <div class="exhibit-media">
+        <img src="EmergingJets-results.png" alt="Score distributions, ROC curve and NLL validation curve for the emerging-jets model">
+      </div>
+      <div class="exhibit-info">
+        <p class="eyebrow-mini">sapienza coursework · advanced ml for physics</p>
+        <h3>Unsupervised Anomaly Detection of Emerging Jets at the LHC</h3>
+        <span class="m">with Eric Oprea &amp; Mario Spaziante · Prof. Stefano Giagu &amp; Andrea Ciardiello · CINECA Leonardo HPC</span>
+        <p>A Transformer set-encoder feeding a Normalising Flow, trained exclusively on Standard Model QCD jets and
+          never once shown a signal event, taught to flag anything that doesn't smell like ordinary physics - including
+          a hypothetical dark sector nobody has actually observed. Got to AUC 0.6954, then spent about as much effort
+          diagnosing exactly where the flow saturates as we did building it in the first place.
+          <a href="Emerging-Jets-Presentation.pdf" target="_blank" rel="noopener">read the presentation &rarr;</a></p>
+      </div>
+    </div>
+
+    <div class="exhibit reverse">
+      <div class="exhibit-media">
+        <div class="fig-panel"><img src="EMShowers-figure1.png" alt="Longitudinal shower profiles in aluminium and lead, Geant4 simulation"></div>
+      </div>
+      <div class="exhibit-info">
+        <p class="eyebrow-mini">sapienza coursework · Detectors & Accelerators in Particle Physics</p>
+        <h3>Longitudinal Development of Electromagnetic Showers in Aluminium and Lead</h3>
+        <span class="m">Geant4 Monte Carlo study</span>
+        <p>Fired 5 GeV electrons into identical blocks of aluminium and lead until they turned into cascades of
+          secondaries, then checked whether eighty-year-old shower theory still holds up against a modern
+          simulation. It does, the simulated shower maxima land within 0.3 radiation lengths of the Rossi model's
+          predictions - reassuring, since a lot of calorimeters are quietly built on that assumption.
+          <a href="longit_electromagnetic_showers.pdf" target="_blank" rel="noopener">read the paper &rarr;</a></p>
+      </div>
+    </div>
   </section>
 
   <!-- PROJECTS ------------------------------------------------------- -->
@@ -391,18 +483,71 @@ figcaption p{ margin:8px 0 0; color:var(--dim); font-size:14px; line-height:1.65
     <blockquote class="quote">"The best way to predict the future is to invent it."<cite>Alan Kay</cite></blockquote>
     <p class="lede">Built because sitting still felt like a waste of a working GPU.</p>
     <div class="cards">
-      <div class="card"><p class="m">React · Three.js · FastAPI · Node.js · Docker</p>
-        <h3>ExoExplorer (2025)</h3>
-        <p>A real-time 3D web app for poking around astronomical data, because spreadsheets are no way to look
-          at the universe. FastAPI + Node.js backend, shipped in Docker (You can also see planets, stars and even the curvature of spacetime!).</p></div>
-      <div class="card"><p class="m">Python · JavaScript · SQL</p>
-        <h3>SciMind (2025)</h3>
-        <p>An interactive platform for learning AI and quantum mechanics - built for people who, like me, learn
-          better by breaking things.</p></div>
-      <div class="card"><p class="m">CLIP · FAISS</p>
-        <h3>Logo Similarity Pipeline (2025)</h3>
-        <p>A large-scale pipeline for figuring out which logos look suspiciously like each other, using CLIP
-          embeddings and FAISS nearest-neighbor search.</p></div>
+      <div class="card project">
+        <div class="shot"><img src="ExoExplorer-polaris.jpg" alt="ExoExplorer spacetime curvature simulation showing Polaris and Neptune"></div>
+        <div class="body">
+          <p class="m">React · Three.js · FastAPI · Node.js · Docker</p>
+          <h3>ExoExplorer (2025)</h3>
+          <p>A real-time 3D web app for poking around astronomical data, because spreadsheets are no way to look
+            at the universe - planets, stars, a black hole simulator, and the curvature of spacetime itself, all
+            interactive.</p>
+          <a class="repo-link" href="https://github.com/fazy1729/ExoExplorer" target="_blank" rel="noopener">view on GitHub &rarr;</a>
+        </div>
+      </div>
+      <div class="card project">
+        <div class="shot"><img src="SciMind-courses.png" alt="SciMind course catalog screenshot"></div>
+        <div class="body">
+          <p class="m">Python · JavaScript · SQL</p>
+          <h3>SciMind (2025)</h3>
+          <p>An interactive platform for learning AI and quantum mechanics - built for people who, like me, learn
+            better by breaking things.</p>
+          <a class="repo-link" href="https://github.com/fazy1729/SciMind" target="_blank" rel="noopener">view on GitHub &rarr;</a>
+        </div>
+      </div>
+      <div class="card project">
+        <div class="shot"><img src="LogoSimilarity-heatmap.png" alt="Logo Similarity Pipeline similarity heatmap screenshot"></div>
+        <div class="body">
+          <p class="m">CLIP · FAISS</p>
+          <h3>Logo Similarity Pipeline (2025)</h3>
+          <p>A large-scale pipeline for figuring out which logos look suspiciously like each other, using CLIP
+            embeddings and FAISS nearest-neighbor search.</p>
+          <a class="repo-link" href="https://github.com/fazy1729/Logo_Similarity" target="_blank" rel="noopener">view on GitHub &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROBOTICS ---------------------------------------------------------- -->
+  <section class="waypoint reveal" data-wp="robotics" id="robotics" style="--accent:var(--red)">
+    <svg class="thread" data-thread="robotics"></svg>
+    <p class="eyebrow"><span class="dot"></span> <b>05</b> current-carrying</p>
+    <h2 class="title">Wired for Curiosity</h2>
+    <blockquote class="quote">"It doesn't matter how beautiful your theory is, it doesn't matter how smart you
+      are. If it doesn't agree with experiment, it's wrong."<cite>Richard Feynman</cite></blockquote>
+    <p class="lede">Where the theory stops being polite and has to actually light up.</p>
+    <div class="cards">
+      <div class="card project">
+        <div class="shot"><img src="Robotics-trafficlight.jpg" alt="Arduino-driven pedestrian traffic light system, breadboard glowing red and green"></div>
+        <div class="body">
+          <p class="m">Arduino · C++ · circuits</p>
+          <h3>Introduction to Robotics</h3>
+          <p>A weekly series, each build harder than the last: an RGB LED tamed with nothing but Ohm's law and
+            three potentiometers, then a full pedestrian crosswalk - lights, countdown display, buzzer, and a
+            state machine to keep it all honest.</p>
+          <a class="repo-link" href="https://github.com/fazy1729/IntroductionToRobotics" target="_blank" rel="noopener">view on GitHub &rarr;</a>
+        </div>
+      </div>
+      <div class="card project">
+        <div class="shot"><img src="Robotics-matrix.jpg" alt="Joystick, LED matrix, LCD and ultrasonic sensor wired to an Arduino Uno for the Matrix game"></div>
+        <div class="body">
+          <p class="m">Arduino · C++ · LED matrix · ultrasonic sensor</p>
+          <h3>Matrix</h3>
+          <p>A hand-wired escape-the-room game: an 8×8 LED viewport scrolls across a hidden 16×16 map as a joystick
+            moves you past enemies you can only "see" as a distance reading - you have to physically hold your
+            hand at the right range to fire. Ninety seconds, three radar charges, no bullets, just geometry.</p>
+          <a class="repo-link" href="https://github.com/fazy1729/Matrix" target="_blank" rel="noopener">view on GitHub &rarr;</a>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -412,46 +557,146 @@ figcaption p{ margin:8px 0 0; color:var(--dim); font-size:14px; line-height:1.65
     <p class="eyebrow"><svg class="mk" width="15" height="15" viewBox="0 0 40 40">
         <circle cx="20" cy="20" r="4" fill="currentColor"/>
         <ellipse cx="20" cy="20" rx="17" ry="8" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".6" transform="rotate(-20 20 20)"/>
-      </svg> <b>05</b> exhibit</p>
+      </svg> <b>06</b> exhibit</p>
     <h2 class="title">The Curiosity Museum</h2>
     <blockquote class="quote">"Play is the highest form of research."<cite>attributed to Albert Einstein</cite></blockquote>
     <p class="lede">A small physical museum of things I've taken apart and put back together - Lego builds,
       jigsaw puzzles, and a growing shelf of Hanayama puzzles, including the hardest one they make, which I've
       disassembled and solved enough times to unofficially call myself a Master of it.</p>
 
-    <!-- Replace each .frame's contents with your own <img> or <video>, e.g.:
-         <div class="frame"><img src="solar-system.gif" alt="Motorised Lego solar system"></div> -->
-    <div class="gallery">
-      <figure><div class="frame">
-          <svg class="mk" width="26" height="26" viewBox="0 0 40 40">
-            <circle cx="20" cy="20" r="4" fill="currentColor"/>
-            <ellipse cx="20" cy="20" rx="17" ry="8" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".55" transform="rotate(-20 20 20)"/>
-          </svg><span>drop your gif here</span></div>
-        <figcaption><b>Working solar system</b><span class="m">lego · mechanical</span>
-          <p>A motorised orrery, because a static model of the solar system felt like cheating. Getting nine
-            orbital periods to stay in ratio with two off-the-shelf gear trains was the actual research problem here.</p>
-        </figcaption></figure>
-      <figure><div class="frame"><span>drop a photo here</span></div>
-        <figcaption><b>Italian art build</b><span class="m">lego · puzzle</span>
-          <p>Picked up mid-Sapienza semester as a controlled experiment in doing something with my hands that
-            wasn't gauge theory. Fewer symmetry groups, still surprisingly easy to get wrong.</p>
-        </figcaption></figure>
-      <figure><div class="frame"><span>drop a photo here</span></div>
-        <figcaption><b>Bordeaux</b><span class="m">lego · puzzle</span>
+    <div class="exhibit lego">
+      <div class="exhibit-media">
+        <div class="evolve-pair">
+          <img src="Titanic(1).png" alt="Lego Titanic build">
+          <span class="evolve-arrow"><span class="glyph">&rarr;</span><span class="tag">editing</span></span>
+          <img src="Titanic_Water.png" alt="Lego Titanic composited into a night ocean scene">
+        </div>
+      </div>
+      <div class="exhibit-info">
+        <p class="eyebrow-mini">exhibit no. 1</p>
+        <h3>Titanic</h3>
+        <span class="m">lego · puzzle · 9,000 pieces</span>
+        <p>Nine thousand pieces of the ship they called unsinkable, assembled over more patience than the
+          White Star Line ever showed it. The edit just puts it back where the universe always intended
+          it to go.</p>
+      </div>
+    </div>
+
+    <div class="exhibit reverse lego">
+      <div class="exhibit-media">
+        <div class="evolve-pair">
+          <img src="Solar System_no.jpeg" alt="Lego working solar system build">
+          <span class="evolve-arrow"><span class="glyph">&rarr;</span><span class="tag">editing</span></span>
+          <img src="Solar System.png" alt="Lego solar system composited against a galaxy background">
+        </div>
+      </div>
+      <div class="exhibit-info">
+        <p class="eyebrow-mini">exhibit no. 2</p>
+        <h3>Working Solar System</h3>
+        <span class="m">lego · mechanical · 2,000 pieces</span>
+        <p>A motorised orrery, built to keep the planets honest about their orbits. The edit just gives it
+          the void it was missing all along.</p>
+      </div>
+    </div>
+
+    <div class="exhibit lego">
+      <div class="exhibit-media">
+        <div class="pair-photos">
+          <img src="Chinese Garden (1)_cropped.png" alt="Lego Chinese garden build, angle one">
+          <img src="Chinese Garden (2)_cropped.png" alt="Lego Chinese garden build, angle two">
+        </div>
+      </div>
+      <div class="exhibit-info">
+        <p class="eyebrow-mini">exhibit no. 3</p>
+        <h3>Chinese Garden</h3>
+        <span class="m">lego · 4,000 pieces</span>
+        <p>Four thousand pieces of pagodas, koi ponds, and cherry blossoms, rebuilt tile by tile until the
+          water looked wetter than actual water has any right to.</p>
+      </div>
+    </div>
+
+    <div class="exhibit reverse">
+      <div class="exhibit-media">
+        <div class="evolve-pair">
+          <img src="Hanayama_Unsolved_cropped.png" alt="Hanayama Cast Infinity puzzle, unsolved">
+          <span class="evolve-arrow"><span class="glyph">&rarr;</span><span class="tag">disassembling</span></span>
+          <img src="Hanayama_Solved_cropped.png" alt="Hanayama Cast Infinity puzzle, disassembled">
+        </div>
+      </div>
+      <div class="exhibit-info">
+        <p class="eyebrow-mini">exhibit no. 4</p>
+        <h3>Hanayama Cast Infinity</h3>
+        <span class="m">metal puzzle · level 6 of 6</span>
+        <p>Officially the hardest puzzle Hanayama sells - three interlocked rings that come apart along the
+          one path out of several thousand that isn't a dead end. "Solved" here means fully taken apart,
+          which is a very physicist way of defining success.</p>
+      </div>
+    </div>
+
+    <div class="showcase-row" id="euro-puzzles">
+      <figure>
+        <img class="showcase" src="Notre-Dame de Paris.png" alt="Notre-Dame de Paris jigsaw puzzle" style="height:600px">
+        <figcaption><b>Notre-Dame de Paris</b><span class="m">puzzle · 500 pieces</span>
+          <p>Proof that gothic architecture is exactly as fiddly in miniature as it looks in real stone -
+            five hundred pieces, every one of them a flying buttress in disguise.</p>
+        </figcaption>
+      </figure>
+      <figure>
+        <img class="showcase" src="Bordeaux_cropped.png" alt="Bordeaux vineyard jigsaw puzzle", style="height:500px">
+        <figcaption><b>Bordeaux</b><span class="m">puzzle · 500 pieces</span>
           <p>The skyline puzzle that taught me every French roof is a slightly different shade of grey, and that
             "slightly different" is exactly where an afternoon disappears.</p>
-        </figcaption></figure>
-      <figure><div class="frame"><span>drop a photo here</span></div>
-        <figcaption><b>Sagrada Família</b><span class="m">lego · puzzle</span>
-          <p>Gaudí never used a straight line if he could help it, which makes for a beautiful cathedral and a
-            deeply unreasonable puzzle. Worth every oddly-shaped piece.</p>
-        </figcaption></figure>
-      <figure class="wide">
+        </figcaption>
+      </figure>
+    </div>
+
+    <div class="showcase-row">
+      <figure class="big">
         <img class="showcase" src="Las Vegas.png" alt="Las Vegas Lego skyline build">
         <figcaption><b>Las Vegas</b><span class="m">lego · puzzle · 2,000 pieces</span>
           <p>Two thousand pieces of Las Vegas at night, put together over more weekends than I'd like to admit.
             Turns out even a city built on chaos comes together eventually - one piece at a time.</p>
-        </figcaption></figure>
+        </figcaption>
+      </figure>
+      <figure>
+        <img class="showcase" src="Sagrada Familia.png" alt="Sagrada Familia jigsaw puzzle", style="height:400px">
+        <figcaption><b>Sagrada Família</b><span class="m">puzzle · 1,000 pieces</span>
+          <p>Gaudí never used a straight line if he could help it, which makes for a beautiful cathedral and a
+            deeply unreasonable puzzle. Worth every oddly-shaped piece.</p>
+        </figcaption>
+      </figure>
+      <figure class="big">
+        <img class="showcase" src="Giovanni Paolo Panini titled Picture Gallery with Views of Modern Rome_cropped.png" alt="Picture Gallery with Views of Modern Rome puzzle, after Giovanni Paolo Panini">
+        <figcaption><b>Picture Gallery with Views of Modern Rome</b><span class="m">puzzle · after Giovanni Paolo Panini</span>
+          <p>A painting of a gallery, turned into a jigsaw, turned back into a picture on a wall - the closest
+            thing this collection has to a paradox. Rome, recursively.</p>
+        </figcaption>
+      </figure>
+    </div>
+
+    <p class="eyebrow-mini" style="text-align:center; margin-top:70px;">in progress</p>
+    <div class="triptych">
+      <div class="piece">
+        <img src="Collosseum In progress_cropped.png" alt="Colosseum, Rome, Italy jigsaw puzzle box, in progress">
+        <figcaption><b>Colosseum, Rome</b><span class="m">puzzle · 1,000 pieces · in progress</span>
+          <p>Currently a very structured pile of gladiatorial rubble on my desk, which, historically, is
+            accurate.</p>
+        </figcaption>
+      </div>
+      <div class="piece">
+        <img src="Creation of Adam In Progress.png" alt="The Creation of Adam jigsaw puzzle box, in progress">
+        <figcaption><b>The Creation of Adam</b><span class="m">puzzle · 540 pieces · in progress</span>
+          <p>Michelangelo left one deliberate gap between two fingers. I've left several more, entirely by
+            accident.</p>
+        </figcaption>
+      </div>
+      <div class="piece">
+        <img src="Wooden Solar System In progress.jpeg" alt="Wooden mechanical solar system model, in progress">
+        <figcaption><b>Wooden Solar System</b><span class="m">wooden mechanical model · in progress</span>
+          <p>Laser-cut plywood, brass rods, and glass beads standing in for planets - Newton's clockwork
+            universe, held together for now with patience and wood glue.</p>
+        </figcaption>
+      </div>
     </div>
   </section>
 
